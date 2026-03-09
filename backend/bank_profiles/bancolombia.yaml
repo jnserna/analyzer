@@ -1,0 +1,76 @@
+# BANCOLOMBIA CREDIT CARD STATEMENT PROFILE
+# Created with best-effort values based on general knowledge.
+# Fields marked with "# VERIFY" should be confirmed against a real statement.
+
+bank_name: "Bancolombia"
+
+# VERIFY: Bancolombia typically uses DD/MM/YYYY but may vary by statement type.
+date_format: "DD/MM/YYYY"
+
+# Bancolombia uses periods for thousands and commas for decimals.
+currency_format: "Periods for thousands, commas for decimals: 1.350.000,00"
+
+# VERIFY: Column order and exact layout may vary slightly by card type.
+transaction_table_structure: |
+  The transaction table typically has these columns in order:
+  Fecha (date) | Descripción (description) | Cuotas (installments, optional) | Valor (amount in COP).
+  The table spans multiple pages. A section header may separate national and international purchases.
+  Each page may repeat the column headers. Subtotals appear at the end of each section.
+  Some statements include a "No. de cuota" column showing installment progress (e.g., "2 de 12").
+
+total_billed_label: "TOTAL A PAGAR"
+
+# VERIFY: Bancolombia may show "PAGO MÍNIMO" or "ABONO MÍNIMO".
+minimum_payment_label: "PAGO MÍNIMO"
+
+# VERIFY: Exact label may differ.
+payment_due_date_label: "FECHA LÍMITE DE PAGO"
+
+# VERIFY: Confirm section header and layout for international purchases.
+international_purchases_section: |
+  International purchases may appear in a separate section labeled "COMPRAS EN EL EXTERIOR" or
+  "TRANSACCIONES INTERNACIONALES". Each transaction typically shows:
+  - The amount in the original foreign currency (e.g., USD 25.00)
+  - The COP equivalent on the same or next line
+  - The exchange rate (TRM) may appear parenthetically or in a separate column.
+  If no separate section exists, international purchases are mixed in with domestic ones
+  and identified by a currency code prefix or a "*" marker.
+
+cash_advance_format: |
+  Cash advances appear under "AVANCES EN EFECTIVO" or "AVANCES".
+  They are listed separately from purchases.
+  Associated interest on advances ("INTERESES POR MORA EN AVANCES") appears as a separate line item.
+
+fees_and_charges: |
+  - Management fee: "CUOTA DE MANEJO" (may include "IVA CUOTA DE MANEJO" as a separate line for VAT)
+  - Current interest: "INTERESES CORRIENTES" or "INTERESES DE FINANCIACIÓN"
+  - Late fee interest: "INTERESES POR MORA"
+  - Life insurance: "SEGURO DE VIDA DEUDORES"
+  - Unemployment insurance: "SEGURO DE DESEMPLEO"
+  - Financial movement tax (4x1000): "GRAVAMEN AL MOVIMIENTO FINANCIERO"
+
+# VERIFY: Confirm character truncation limit and reversal label format.
+known_quirks: |
+  - Merchant names may be truncated at approximately 30 characters.
+  - Refunds and reversals appear as negative amounts; the description usually contains "REVERSO" or "NOTA CRÉDITO".
+  - The statement header shows the billing period, card number (partially masked), and account holder name.
+  - Some Bancolombia statements use abbreviated month names in Spanish: ENE, FEB, MAR, ABR, MAY, JUN, JUL, AGO, SEP, OCT, NOV, DIC.
+  - Installment purchases show the current installment and total (e.g., "CUOTA 3 DE 12") either in the description or a separate column.
+  - The "SALDO ANTERIOR" line represents the previous balance carried forward and must NOT be treated as a new transaction.
+  - Interest charges may appear grouped at the end of the statement rather than next to the transaction that generated them.
+
+llm_instructions: |
+  - The statement always begins with a summary section (resumen) showing totals before the transaction detail section begins. Extract summary figures from here.
+  - Do not treat "SALDO ANTERIOR", "PAGO RECIBIDO", or "PAGO REALIZADO" lines as transactions; these are balance adjustments.
+  - When you see installment notation like "CUOTA X DE Y" in a description, keep it in the original_description but simplify the cleaned_description to just the merchant name.
+  - Negative amounts are refunds; classify them with the same transaction_type as a purchase but with a negative amount value.
+  - If the TRM (exchange rate) is listed, extract it as a number (e.g., "4.200,00" → 4200.00).
+  - Fees grouped at the bottom (cuota de manejo, intereses, seguros) should each be their own transaction entry.
+  - The card number is usually shown as **** **** **** XXXX; extract only the last 4 digits.
+  - STATEMENT PERIOD: Bancolombia explicitly labels the period as "Periodo facturado" with a format
+    like "15 ene - 15 feb 2026". Parse this into statement_period_start and statement_period_end (ISO YYYY-MM-DD).
+    Spanish month abbreviations: ene=01, feb=02, mar=03, abr=04, may=05, jun=06,
+    jul=07, ago=08, sep=09, oct=10, nov=11, dic=12.
+    Example: "15 ene - 15 feb 2026" → statement_period_start=2026-01-15, statement_period_end=2026-02-15.
+  - For the "installments" field, use the installment notation from the description (e.g., "CUOTA 3 DE 12" → "3/12").
+  - Set "one_installment_transaction" to true if the purchase was made in a single installment (no cuotas), otherwise false.

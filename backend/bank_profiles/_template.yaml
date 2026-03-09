@@ -1,0 +1,80 @@
+# BANK PROFILE TEMPLATE
+# Copy this file, name it <bank_id>.yaml, and fill in the values.
+# The bank_id must match one of the supported identifiers:
+#   bancolombia, davivienda, bbva, banco_de_bogota,
+#   scotiabank_colpatria, nu, banco_de_occidente, banco_popular
+
+# Display name of the bank shown in the UI.
+bank_name: "Example Bank"
+
+# How dates are formatted on transaction rows.
+# Examples: "DD/MM/YYYY", "DD MMM", "YYYY-MM-DD", "DD-MM-YY"
+date_format: "DD/MM/YYYY"
+
+# How monetary amounts are formatted on the statement.
+# Be explicit: describe the thousands separator and decimal separator.
+# Example: "Periods for thousands, commas for decimals: 1.350.000,00"
+currency_format: "Periods for thousands, commas for decimals: 1.350.000,00"
+
+# Describe the transaction table layout:
+# - What columns appear and in what order?
+# - Does the table span multiple pages?
+# - Is there a header row repeated on each page?
+# - Are there subtotals within the table?
+transaction_table_structure: |
+  The transaction table has columns: Date | Description | Amount.
+  The table continues across pages with a header on each page.
+  Subtotals appear at the bottom of each section.
+
+# The exact text or text pattern that identifies the grand total billed.
+# This is used by the validator to cross-check the sum of transactions.
+# Example: "TOTAL FACTURADO", "SALDO A PAGAR", "TOTAL A PAGAR"
+total_billed_label: "TOTAL FACTURADO"
+
+# The exact text or pattern that identifies the minimum payment amount.
+# Leave empty ("") if the bank does not show a minimum payment.
+minimum_payment_label: "PAGO MÍNIMO"
+
+# The exact text or pattern that identifies the payment due date.
+# Example: "FECHA LÍMITE DE PAGO", "FECHA DE PAGO"
+payment_due_date_label: "FECHA LÍMITE DE PAGO"
+
+# Describe how international (foreign currency) purchases are presented.
+# Are they in a separate section? What is the section header?
+# Are the original currency and exchange rate shown on the same line or different lines?
+international_purchases_section: |
+  International purchases appear in a separate section labeled "COMPRAS EN EL EXTERIOR".
+  Each transaction shows the original currency amount on one line and the COP equivalent below it.
+  The exchange rate is shown parenthetically: (TRM: 4.200,00).
+
+# Describe how cash advances are labeled.
+# What distinguishes them from regular purchases?
+cash_advance_format: |
+  Cash advances appear under the label "AVANCES" and are listed separately from purchases.
+  They show the advance amount and any associated interest charges as separate line items.
+
+# Describe how fees, interest, insurance, and other non-purchase charges appear.
+# What labels does the bank use? Are they grouped or mixed with transactions?
+fees_and_charges: |
+  - Cuota de manejo (management fee): labeled "CUOTA DE MANEJO"
+  - Interest: labeled "INTERESES CORRIENTES"
+  - Insurance: labeled "SEGURO DE VIDA" or "SEGURO DE DESEMPLEO"
+  - Taxes (4x1000, VAT on fees): labeled "GRAVAMEN MOVIMIENTO FINANCIERO" or "IVA CUOTA MANEJO"
+
+# Free-text block describing any unusual or quirky formatting behaviors
+# specific to this bank. Be as specific as possible.
+# Examples: line wrapping behavior, how refunds/reversals look, truncation limits.
+known_quirks: |
+  - Merchant names are truncated at 25 characters.
+  - Refunds appear as negative amounts with the label "REVERSO" prepended.
+  - The statement period dates appear only on the cover page, not on transaction pages.
+  - Some months use abbreviated Spanish month names (ENE, FEB, MAR, etc.).
+
+# Additional free-text instructions for the LLM when processing this bank's statements.
+# Use this for nuanced guidance that doesn't fit into the structured fields above.
+# The LLM will read this as part of its system context.
+llm_instructions: |
+  - When you see a line with only a date and no amount, it is a section header, not a transaction.
+  - Negative amounts represent refunds or reversals; classify them as the original transaction type but with a negative amount.
+  - The "CUOTAS" column (if present) shows installment info like "3/12"; ignore it for amount extraction.
+  - Do not confuse the "SALDO ANTERIOR" (previous balance) line with a transaction; skip it.

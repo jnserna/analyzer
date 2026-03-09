@@ -1,0 +1,73 @@
+# NU COLOMBIA CREDIT CARD STATEMENT PROFILE
+# Nu is a digital bank with a very different statement style from traditional Colombian banks.
+# Fields marked with "# VERIFY" should be confirmed against a real statement.
+
+bank_name: "Nu Colombia"
+
+# Nu typically uses DD/MM/YYYY or YYYY-MM-DD in digital statements. VERIFY.
+date_format: "DD/MM/YYYY"
+
+# Nu formats amounts with periods for thousands and commas for decimals, same as other Colombian banks.
+currency_format: "Periods for thousands, commas for decimals: 1.350.000,00"
+
+# VERIFY: Nu's PDF statement layout may differ significantly from traditional banks.
+transaction_table_structure: |
+  Nu statements are generated from a digital-native platform and tend to be cleaner than traditional banks.
+  The transaction list typically has columns: Fecha (date) | Descripción (description) | Monto (amount).
+  There is usually no installment column since Nu does not traditionally offer installment (cuotas) purchases
+  in the same way as legacy banks.
+  All transactions are listed chronologically in a single flat list without section separators.
+  The statement may include a summary section at the top and the transaction detail below.
+
+# VERIFY: Nu may use "TOTAL DE TU FACTURA" or similar phrasing.
+total_billed_label: "TOTAL A PAGAR"
+
+# VERIFY: Nu may label this differently or show it as a percentage-based suggestion.
+minimum_payment_label: "PAGO MÍNIMO"
+
+# VERIFY: Nu may use "FECHA DE PAGO" or "VENCE EL".
+payment_due_date_label: "FECHA LÍMITE DE PAGO"
+
+# VERIFY: Confirm how Nu presents international purchases in its PDF statements.
+international_purchases_section: |
+  Nu Colombia supports international purchases. They are typically mixed in the main transaction list
+  rather than in a separate section.
+  Each international transaction shows the original foreign currency amount and the COP equivalent.
+  The exchange rate (TRM or Nu's applied rate) may appear as a sub-line under the transaction description
+  or in parentheses on the same line.
+  Nu applies its own exchange rate which may differ from the official TRM.
+
+# VERIFY: Confirm if Nu offers cash advances and how they are labeled.
+cash_advance_format: |
+  Nu Colombia may offer cash advances ("avances en efectivo") labeled as "AVANCE" or "RETIRO EN EFECTIVO".
+  If present, they appear in the main transaction list rather than a separate section.
+  Associated interest charges appear as separate line items.
+
+fees_and_charges: |
+  Nu Colombia is known for having fewer fees than traditional banks. Common charges may include:
+  - Interest on revolving balance: "INTERESES" or "INTERESES DE FINANCIACIÓN"
+  - Late payment interest: "INTERESES POR MORA"
+  - Nu typically does NOT charge a management fee (cuota de manejo), which is a key differentiator.
+  - Any applicable taxes on interest charges may appear as "IVA" or "IMPUESTO".
+
+# VERIFY: Confirm quirks from real Nu PDF statements.
+known_quirks: |
+  - Nu is a digital-first bank; its PDF statements are typically cleaner and more structured than traditional banks.
+  - Merchant names tend to be less truncated and more readable than legacy bank statements.
+  - Nu does not charge cuota de manejo, so do not expect that line item.
+  - Refunds and reversals appear as negative amounts or with a "DEVOLUCIÓN" or "REVERSO" label.
+  - The statement may show the NuBank purple branding in its header; the bank name appears as "Nu" or "NuBank".
+  - Dates may be written in full (e.g., "15 de noviembre de 2024") or in ISO format depending on the statement version.
+  - Nu statements may include a QR code or digital verification section at the bottom; ignore this for transaction extraction.
+
+llm_instructions: |
+  - Nu Colombia does not charge cuota de manejo; if you see a management fee, double-check it is not a misread.
+  - The statement is from a digital bank so the layout is cleaner; transactions are unlikely to span multiple lines
+    in ambiguous ways.
+  - Refunds appear as negative amounts or are labeled "DEVOLUCIÓN"; treat them as purchases with negative amount.
+  - If dates appear in long Spanish format (e.g., "15 de noviembre de 2024"), convert to ISO: 2024-11-15.
+  - Do not treat "SALDO ANTERIOR", "PAGO RECIBIDO", or "ABONO" lines as transactions.
+  - Each interest or tax line item must be its own separate transaction entry with the appropriate transaction_type.
+  - Nu's applied exchange rate for international transactions may differ from the official Colombian TRM;
+    extract whatever rate is shown on the statement.
+  - The card number may appear as a partial mask (e.g., •••• •••• •••• 1234); extract only the last 4 digits.

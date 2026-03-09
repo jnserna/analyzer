@@ -1,0 +1,75 @@
+# BANCO DE BOGOTÁ CREDIT CARD STATEMENT PROFILE
+# Fields marked with "# VERIFY" should be confirmed against a real statement.
+
+bank_name: "Banco de Bogotá"
+
+# VERIFY: Banco de Bogotá typically uses DD/MM/YYYY.
+date_format: "DD/MM/YYYY"
+
+currency_format: "Comma for thousands and millions, period for decimals: 1,350,000. In $ columns this bank usually do not present decimals."
+
+# VERIFY: Confirm exact column order and whether installment column is always present.
+transaction_table_structure: |
+  The transaction table typically has these columns in order:
+  Comprobante | Descripción (description) | Fecha Transacción (date) | Fecha Proceso | Plazo Original (installments) | Valor Original |Tasa Original Efectiva Anual | Valor Cuota Mes (amount in COP) | Cuotas Pendientes de Cobro | Saldo Pendiente de Cobro.
+  Column headers may repeat on each page. Subtotals appear at the end of each section.
+  Installment progress: could be calculated based on the columns "Plazo Original" (installments) and "Cuotas Pendientes de Cobro" (reamining installments).
+
+total_billed_label: "TOTAL A PAGAR"
+
+# VERIFY: May also appear as "PAGO MÍNIMO REQUERIDO".
+minimum_payment_label: "PAGO MÍNIMO"
+
+payment_due_date_label: "Fecha Límite De Pago"
+
+# VERIFY: Confirm section header wording for international purchases.
+international_purchases_section: |
+  International purchases typically appear in a separate section labeled "COMPRAS EN EL EXTERIOR"
+  or "TRANSACCIONES INTERNACIONALES".
+  Each entry shows the original foreign currency amount and the COP equivalent.
+  The TRM (exchange rate) may appear on the same line or in a dedicated column.
+  If no separate section exists, international transactions are mixed with domestic ones
+  and identified by a currency code (USD, EUR, etc.) prefix.
+
+cash_advance_format: |
+  Cash advances appear under "AVANCES EN EFECTIVO" or "AVANCES".
+  They are listed in a separate section from purchases.
+  Interest on cash advances ("INTERESES POR AVANCES") appears as a separate line item.
+
+fees_and_charges: |
+  - Management fee: "CUOTA DE MANEJO" (may have a separate "IVA CUOTA DE MANEJO" line for VAT)
+  - Current interest: "INTERESES CORRIENTES" or "INTERESES DE FINANCIACIÓN"
+  - Late interest: "INTERESES DE MORA"
+  - Life insurance: "SEGURO DE VIDA"
+  - Unemployment insurance: "SEGURO DE DESEMPLEO"
+  - Financial movement tax (4x1000): "GRAVAMEN AL MOVIMIENTO FINANCIERO"
+
+# VERIFY: Confirm character truncation limit and exact reversal label.
+known_quirks: |
+  - Merchant names may be truncated at approximately 25-30 characters.
+  - Refunds and reversals appear as negative amounts; the description usually includes "REVERSO" or "NOTA CRÉDITO".
+  - The statement header shows the billing period, card number (partially masked), and cardholder name.
+  - Abbreviated Spanish month names may be used: ENE, FEB, MAR, ABR, MAY, JUN, JUL, AGO, SEP, OCT, NOV, DIC. 
+  - "PAGO PORTAL DE PAGOS AVAL PSE" with $0 in column "Valor Cuota Mes" represents the previous payment from the card holder to the bank. This must NOT be treated as a transaction.
+
+llm_instructions: |
+  - The statement begins with a summary section (resumen) showing totals. Extract summary figures from here.
+  - Do not treat "SALDO ANTERIOR", "PAGO RECIBIDO", or "ABONO RECIBIDO" as transactions; these are balance adjustments.
+  - When installment notation appears in a description (e.g., "CUOTA X DE Y"), keep it in original_description
+    but remove it from cleaned_description, keeping only the merchant name.
+  - Negative amounts represent refunds or reversals; assign the same transaction_type as a purchase
+    but with a negative amount value.
+  - Each fee, insurance charge, and interest line must be its own separate transaction entry.
+  - The card number on the statement is partially masked; extract only the last 4 visible digits.
+  - If the TRM (exchange rate) appears, extract it as a plain number (e.g., "4.200,50" → 4200.50).
+  - STATEMENT PERIOD: Banco de Bogotá uses a field called "Fecha Facturación" (format DD/MM/YYYY).
+    This is the billing date and marks the END of the statement period.
+    Calculate the period as follows:
+      statement_period_end = Fecha Facturación (convert to ISO YYYY-MM-DD)
+      statement_period_start = Fecha Facturación minus exactly 1 calendar month, plus 1 day (convert to ISO YYYY-MM-DD)
+    Example: Fecha Facturación = 15/03/2026 → statement_period_end = 2026-03-15, statement_period_start = 2026-02-16
+    Example: Fecha Facturación = 01/04/2026 → statement_period_end = 2026-04-01, statement_period_start = 2026-03-02
+  - The "amount" field for each transaction must be the value from the column "Valor Cuota Mes"
+    (the monthly installment amount), NOT "Valor Original" (the full original price).
+  - For the "installments" field, use the value from "Plazo Original" (total number of installments).
+  - Set "one_installment_transaction" to true if "Plazo Original" equals 1, otherwise false.
