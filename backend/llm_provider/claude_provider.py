@@ -21,11 +21,13 @@ class ClaudeProvider(LLMProvider):
         temperature: float = 0.0,
         max_tokens: int = 4096,
     ) -> str:
-        message = self._client.messages.create(
+        # Use streaming to support large max_tokens values.
+        # The SDK requires streaming for requests that may take longer than 10 minutes.
+        with self._client.messages.stream(
             model=self.MODEL,
             max_tokens=max_tokens,
             temperature=temperature,
             system=system_prompt,
             messages=[{"role": "user", "content": user_message}],
-        )
-        return message.content[0].text
+        ) as stream:
+            return stream.get_final_text()
